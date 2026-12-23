@@ -1,0 +1,318 @@
+{
+  "generatedAt": "2026-12-18",
+  "dataBatch": "东阀第三次测试-噪音环境测试",
+  "signalScope": "仅振动信号，频率范围 0–25.6 kHz；不包含声发射或 0–500 kHz 高频分析。",
+  "parameters": {
+    "waveform2s": "每会话按时间排序后的前 2 秒振动波形；每 0.5 ms 保留最小值和最大值",
+    "welchPsd": "第一段完整 10 秒连续振动数据；完整 10 秒 Hann 窗；原始分辨率 0.1 Hz；仅显示 0–25.6 kHz；单位 dB re 1 V^2/Hz",
+    "sessionPowerHeatmap": "第一段完整10秒连续振动数据；PSD在0–25.6kHz按1kHz积分；默认将全部Good会话和全部Bad会话分别合成整体，在每个频带对组内线性功率取中位数，Good整体为基线显示Bad整体相对差；也支持单会话Good/Bad对比；颜色截断±15dB",
+    "lowPeakNotch": "第一段完整 10 秒连续振动数据切为 10 个 1 秒 Hann 周期图；比较 0–1 kHz 总功率与扣除 22–28 Hz、48–52 Hz 后的功率；取窗口中位数；每个面板以数值较高的 Good 为 0 dB",
+    "windowHeatmap": "0–25.6 kHz 振动范围；每 1 kHz 分带；每行 1 个 1 秒窗口；按会话分组；CH1/CH2 双面板",
+    "tsaRaw": "按当前口径/通道的数据驱动参考频点：DN65约25Hz、DN100约249Hz、DN125弯角约14Hz；DN125直通未找到稳定窄带频点，不执行TSA；每个会话使用全部完整10秒连续段，标量取中位数，曲线取代表段",
+    "tsaSessionResults": "当前口径逐次振动TSA；使用该口径/通道的数据驱动参考频点；每个点为全部完整10秒连续段的中位数",
+    "tsaCross": "跨口径振动 TSA；前两图为绝对 RMS（mV），使用对数纵轴；第三图为归一化同步功率占比（%），使用线性纵轴；每个点为该会话全部完整 10 秒连续段的中位数"
+  },
+  "notes": [
+    "当前只按振动信号处理，声发射、三频带、10 kHz 分带、50 Hz 平方包络及 0–500 kHz PSD 已移除",
+    "新增 Word 图2/图8 风格会话级双通道热图、图7 风格低频扣峰前后对照、图14 风格六联 TSA、图15/16 风格逐次 TSA 六联图",
+    "当前 CSV 未提供 AIN1/AIN2 物理传感器映射，页面以 CH1/AIN1、CH2/AIN2 标识两路振动通道",
+    "新数据没有 DN50；DN100 的 Good 未水检；DN125 直通只有一个 Good；DN125 弯角没有 Bad 对照",
+    "每张导出图包含图内口径与配对标注、坐标轴单位",
+    "TSA 图已明确标注：残差 RMS 是绝对 mV，会随整体幅值放大；跨会话比较优先看同步功率占比和残差能量占比；相位零点独立，曲线偏移不代表 Good/Bad 标反",
+    "TSA 口径更新：不再只取第一段10秒，改为全部完整10秒连续段取中位数；曲线取代表段，不跨断档拼接相位",
+    "跨口径 TSA 探索图保留在网页中，但不纳入报告主图和 figures-word 图集",
+    "TSA 参考频点按当前数据确定：DN65约25Hz，DN100约249Hz，DN125弯角约14Hz；DN125直通无稳定窄带峰，不提供TSA"
+  ],
+  "files": [
+    {
+      "name": "dn100-low-peak-notch-0-1khz.png",
+      "format": "png",
+      "size": 236655
+    },
+    {
+      "name": "dn100-low-peak-notch-0-1khz.svg",
+      "format": "svg",
+      "size": 9325
+    },
+    {
+      "name": "dn100-session-power-heatmap-1khz.png",
+      "format": "png",
+      "size": 171860
+    },
+    {
+      "name": "dn100-session-power-heatmap-1khz.svg",
+      "format": "svg",
+      "size": 28859
+    },
+    {
+      "name": "dn100-tsa-reference-ch1.png",
+      "format": "png",
+      "size": 531489
+    },
+    {
+      "name": "dn100-tsa-reference-ch1.svg",
+      "format": "svg",
+      "size": 313027
+    },
+    {
+      "name": "dn100-tsa-reference-ch2.png",
+      "format": "png",
+      "size": 533205
+    },
+    {
+      "name": "dn100-tsa-reference-ch2.svg",
+      "format": "svg",
+      "size": 313540
+    },
+    {
+      "name": "dn100-tsa-session-results.png",
+      "format": "png",
+      "size": 303800
+    },
+    {
+      "name": "dn100-tsa-session-results.svg",
+      "format": "svg",
+      "size": 12607
+    },
+    {
+      "name": "dn100-waveform-2s-ch1.png",
+      "format": "png",
+      "size": 376073
+    },
+    {
+      "name": "dn100-waveform-2s-ch1.svg",
+      "format": "svg",
+      "size": 555814
+    },
+    {
+      "name": "dn100-welch-psd-0-25.6khz-ch1.png",
+      "format": "png",
+      "size": 186965
+    },
+    {
+      "name": "dn100-welch-psd-0-25.6khz-ch1.svg",
+      "format": "svg",
+      "size": 1936798
+    },
+    {
+      "name": "dn100-window-heatmap-1khz.png",
+      "format": "png",
+      "size": 204464
+    },
+    {
+      "name": "dn100-window-heatmap-1khz.svg",
+      "format": "svg",
+      "size": 709131
+    },
+    {
+      "name": "dn125-elbow-low-peak-notch-0-1khz.png",
+      "format": "png",
+      "size": 220935
+    },
+    {
+      "name": "dn125-elbow-low-peak-notch-0-1khz.svg",
+      "format": "svg",
+      "size": 6274
+    },
+    {
+      "name": "dn125-elbow-session-power-heatmap-1khz.png",
+      "format": "png",
+      "size": 155045
+    },
+    {
+      "name": "dn125-elbow-session-power-heatmap-1khz.svg",
+      "format": "svg",
+      "size": 15336
+    },
+    {
+      "name": "dn125-elbow-tsa-reference-ch1.png",
+      "format": "png",
+      "size": 479322
+    },
+    {
+      "name": "dn125-elbow-tsa-reference-ch1.svg",
+      "format": "svg",
+      "size": 72220
+    },
+    {
+      "name": "dn125-elbow-tsa-reference-ch2.png",
+      "format": "png",
+      "size": 476478
+    },
+    {
+      "name": "dn125-elbow-tsa-reference-ch2.svg",
+      "format": "svg",
+      "size": 71772
+    },
+    {
+      "name": "dn125-elbow-tsa-session-results.png",
+      "format": "png",
+      "size": 285327
+    },
+    {
+      "name": "dn125-elbow-tsa-session-results.svg",
+      "format": "svg",
+      "size": 7974
+    },
+    {
+      "name": "dn125-elbow-waveform-2s-ch1.png",
+      "format": "png",
+      "size": 224620
+    },
+    {
+      "name": "dn125-elbow-waveform-2s-ch1.svg",
+      "format": "svg",
+      "size": 306558
+    },
+    {
+      "name": "dn125-elbow-welch-psd-0-25.6khz-ch1.png",
+      "format": "png",
+      "size": 175293
+    },
+    {
+      "name": "dn125-elbow-welch-psd-0-25.6khz-ch1.svg",
+      "format": "svg",
+      "size": 970139
+    },
+    {
+      "name": "dn125-elbow-window-heatmap-1khz.png",
+      "format": "png",
+      "size": 117306
+    },
+    {
+      "name": "dn125-elbow-window-heatmap-1khz.svg",
+      "format": "svg",
+      "size": 192110
+    },
+    {
+      "name": "dn125-straight-low-peak-notch-0-1khz.png",
+      "format": "png",
+      "size": 234623
+    },
+    {
+      "name": "dn125-straight-low-peak-notch-0-1khz.svg",
+      "format": "svg",
+      "size": 8874
+    },
+    {
+      "name": "dn125-straight-session-power-heatmap-1khz.png",
+      "format": "png",
+      "size": 168794
+    },
+    {
+      "name": "dn125-straight-session-power-heatmap-1khz.svg",
+      "format": "svg",
+      "size": 28850
+    },
+    {
+      "name": "dn125-straight-waveform-2s-ch1.png",
+      "format": "png",
+      "size": 289829
+    },
+    {
+      "name": "dn125-straight-waveform-2s-ch1.svg",
+      "format": "svg",
+      "size": 610627
+    },
+    {
+      "name": "dn125-straight-welch-psd-0-25.6khz-ch1.png",
+      "format": "png",
+      "size": 203515
+    },
+    {
+      "name": "dn125-straight-welch-psd-0-25.6khz-ch1.svg",
+      "format": "svg",
+      "size": 1941896
+    },
+    {
+      "name": "dn125-straight-window-heatmap-1khz.png",
+      "format": "png",
+      "size": 210507
+    },
+    {
+      "name": "dn125-straight-window-heatmap-1khz.svg",
+      "format": "svg",
+      "size": 796208
+    },
+    {
+      "name": "dn65-low-peak-notch-0-1khz.png",
+      "format": "png",
+      "size": 243470
+    },
+    {
+      "name": "dn65-low-peak-notch-0-1khz.svg",
+      "format": "svg",
+      "size": 12161
+    },
+    {
+      "name": "dn65-session-power-heatmap-1khz.png",
+      "format": "png",
+      "size": 171437
+    },
+    {
+      "name": "dn65-session-power-heatmap-1khz.svg",
+      "format": "svg",
+      "size": 28842
+    },
+    {
+      "name": "dn65-tsa-reference-ch1.png",
+      "format": "png",
+      "size": 550762
+    },
+    {
+      "name": "dn65-tsa-reference-ch1.svg",
+      "format": "svg",
+      "size": 142127
+    },
+    {
+      "name": "dn65-tsa-reference-ch2.png",
+      "format": "png",
+      "size": 538186
+    },
+    {
+      "name": "dn65-tsa-reference-ch2.svg",
+      "format": "svg",
+      "size": 142288
+    },
+    {
+      "name": "dn65-tsa-session-results.png",
+      "format": "png",
+      "size": 322526
+    },
+    {
+      "name": "dn65-tsa-session-results.svg",
+      "format": "svg",
+      "size": 17888
+    },
+    {
+      "name": "dn65-waveform-2s-ch1.png",
+      "format": "png",
+      "size": 361066
+    },
+    {
+      "name": "dn65-waveform-2s-ch1.svg",
+      "format": "svg",
+      "size": 606946
+    },
+    {
+      "name": "dn65-welch-psd-0-25.6khz-ch1.png",
+      "format": "png",
+      "size": 197571
+    },
+    {
+      "name": "dn65-welch-psd-0-25.6khz-ch1.svg",
+      "format": "svg",
+      "size": 1934971
+    },
+    {
+      "name": "dn65-window-heatmap-1khz.png",
+      "format": "png",
+      "size": 349322
+    },
+    {
+      "name": "dn65-window-heatmap-1khz.svg",
+      "format": "svg",
+      "size": 1758471
+    }
+  ]
+}

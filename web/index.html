@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>阀门内漏信号分析台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <p class="eyebrow">东阀第三次测试 · 噪声环境</p>
+          <h1>阀门内漏信号分析台</h1>
+          <p class="lede">
+            以连续采集会话为单位，只分析振动信号，比较 Good 与 Bad 的相对频带功率，并检查阈值判别效果。
+          </p>
+        </div>
+        <div class="dataset-stat">
+          <span id="datasetStats">正在加载数据</span>
+          <button id="exportButton" class="ghost-button" type="button">导出当前结果</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <section class="control-panel" aria-labelledby="controlsTitle">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">分析条件</p>
+            <h2 id="controlsTitle">选择要看的指标</h2>
+          </div>
+          <button id="resetButton" class="ghost-button compact" type="button">恢复默认</button>
+        </div>
+
+        <div class="quick-guide">
+          <span class="quick-guide-icon" aria-hidden="true">?</span>
+          <div>
+            <strong>这一页在比较什么？</strong>
+            <p>
+              每次连续采集算一个“会话”。选择口径、通道和频带后，网页把 Bad
+              会话与 Good 会话放在一起，判断它们是否真的能分开。
+            </p>
+          </div>
+        </div>
+
+        <div class="status-guide" aria-label="Good 与 Bad 状态标签说明">
+          <div class="status-guide-item">
+            <span class="state-pill good">Good</span>
+            <p>试验方放在“好阀门”目录中的数据，作为正常状态参照基线。</p>
+          </div>
+          <div class="status-guide-item">
+            <span class="state-pill bad">Bad</span>
+            <p>试验方放在“坏阀门”目录中的数据，代表存在内漏或异常的状态。</p>
+          </div>
+          <p class="status-guide-note">
+            这两个是现场状态标签，不是网页自动判断结果。DN100 的 Good 未做水检，状态尚未完全确认。
+          </p>
+        </div>
+
+        <div class="control-grid">
+          <label class="field">
+            <span>口径</span>
+            <select id="caliberSelect"></select>
+            <small>按目录中的 65、100、125 口径分组。</small>
+          </label>
+
+          <label class="field">
+            <span>通道</span>
+            <select id="channelSelect">
+              <option value="ch1">CH1 / AIN1</option>
+              <option value="ch2">CH2 / AIN2</option>
+            </select>
+            <small>当前只分析振动信号，两路分别以 CH1/AIN1、CH2/AIN2 标识。</small>
+          </label>
+
+          <label class="field wide-field">
+            <span>频带</span>
+            <select id="featureSelect"></select>
+            <small>已精简为原报告核心候选和本次较明显候选；Hz/kHz 是频率单位。</small>
+          </label>
+
+          <label class="field">
+            <span>比较指标</span>
+            <select id="metricSelect">
+              <option value="power">频带能量（绝对功率）</option>
+              <option value="ratio">频带能量占比</option>
+            </select>
+            <small>绝对值看强弱；占比看频谱形状，并减少整体增益影响。</small>
+          </label>
+
+          <label class="field">
+            <span>Bad 预期偏离方向</span>
+            <select id="directionSelect">
+              <option value="high">高于 Good 判为 Bad</option>
+              <option value="low">低于 Good 判为 Bad</option>
+            </select>
+            <small>这是判别假设，不是已经证明的泄漏规律。</small>
+          </label>
+        </div>
+
+        <div class="threshold-block">
+          <div class="threshold-head">
+            <div>
+              <span class="field-label">判定边界（相对 Good 中位数）</span>
+              <strong id="thresholdValue">0.0 dB</strong>
+            </div>
+            <button id="autoThresholdButton" class="secondary-button compact" type="button">
+              自动取 Good 边界
+            </button>
+          </div>
+          <input
+            id="thresholdRange"
+            class="range"
+            type="range"
+            min="-40"
+            max="20"
+            step="0.5"
+            value="0"
+            aria-label="判别阈值，单位分贝"
+          />
+          <div class="range-labels" aria-hidden="true">
+            <span>−40 dB</span>
+            <span>0 dB</span>
+            <span>+20 dB</span>
+          </div>
+          <p class="field-help">
+            0 dB 表示与 Good 的典型水平相同；+10 dB 表示功率约高 10 倍，−10 dB
+            表示约低到十分之一。
+          </p>
+        </div>
+
+        <div id="caliberNotice" class="notice" role="status"></div>
+
+        <details class="help-drawer" open>
+          <summary>看不懂这些词？点开常用词解释</summary>
+          <dl>
+            <div>
+              <dt>会话</dt>
+              <dd>一次连续阀门采集。数字文件和 VK 文件是这次采集被容量限制切开的连续数据块。</dd>
+            </div>
+            <div>
+              <dt>频带</dt>
+              <dd>例如 0–100 Hz 表示每秒 0–100 次的变化范围，不表示只看前 100 秒；1 kHz = 1000 Hz。</dd>
+            </div>
+            <div>
+              <dt>绝对频带功率</dt>
+              <dd>这段频率内信号有多强，单位是 V²。会受到传感器增益和安装条件影响。</dd>
+            </div>
+            <div>
+              <dt>频带能量占比</dt>
+              <dd>该频带功率 ÷ 0–25.6 kHz 振动总功率。用来比较振动频谱形状，不直接代表绝对强度。</dd>
+            </div>
+            <div>
+              <dt>dB</dt>
+              <dd>功率的倍数表示。大约每增加 10 dB，功率变为原来的 10 倍。</dd>
+            </div>
+            <div>
+              <dt>分离</dt>
+              <dd>全部 Bad 都落在 Good 范围之外只能叫“本批全部分开”，仍需独立新数据验证；“部分分开”则更不稳定。</dd>
+            </div>
+          </dl>
+        </details>
+      </section>
+
+      <section class="summary-grid" aria-label="分析摘要">
+        <article class="metric-card">
+          <span class="metric-label">当前口径的采集会话</span>
+          <strong id="sessionCount">—</strong>
+          <span id="stateCounts" class="metric-foot">—</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Good 的典型指标值</span>
+          <strong id="referenceValue">—</strong>
+          <span class="metric-foot">用 Good 会话的中位数作为参照</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">当前阈值判对多少</span>
+          <strong id="classificationValue">—</strong>
+          <span id="classificationFoot" class="metric-foot">—</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">这个频带是否稳定分开</span>
+          <strong id="evidenceValue">—</strong>
+          <span id="evidenceFoot" class="metric-foot">—</span>
+        </article>
+      </section>
+
+      <section id="plainExplanation" class="plain-explanation" aria-live="polite"></section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">按 Word 图 1 口径</p>
+            <h2>前 2 秒 Good 与 Bad 波形叠加</h2>
+            <p class="section-explain">绿色为 Good、红色为 Bad；各自取当前会话前 2 秒，每 0.5 ms 保留最小值和最大值，仅比较波形形态。</p>
+          </div>
+          <div class="panel-actions">
+            <label class="inline-field">
+              <span>Good 会话</span>
+              <select id="waveformGoodSelect"></select>
+            </label>
+            <label class="inline-field">
+              <span>Bad 会话</span>
+              <select id="waveformBadSelect"></select>
+            </label>
+            <div class="chart-actions" aria-label="导出前两秒波形图">
+              <button class="chart-action" type="button" data-export-target="waveform2sChart" data-export-format="svg">SVG</button>
+              <button class="chart-action" type="button" data-export-target="waveform2sChart" data-export-format="png">PNG</button>
+            </div>
+          </div>
+        </div>
+        <div id="waveform2sChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="waveform2sCaption" class="chart-caption">
+          每 0.5 ms 保留信号最小值和最大值，显示当前通道的前 2 秒波形包络。
+        </p>
+      </section>
+
+      <section class="tsa-reading-guide" aria-label="TSA 读图说明">
+        <div class="tsa-reading-head">
+          <strong>TSA 图先看什么？不要把绝对残差直接当成泄漏强度</strong>
+          <span>循环平均、残差 RMS、同步占比分别回答不同问题</span>
+        </div>
+        <div class="tsa-reading-grid">
+          <div>
+            <b>绝对 RMS（mV）</b>
+            <p>循环平均 RMS、固定相位残差 RMS 都是绝对电压。它们会随原始信号幅值、传感器增益和宽带噪声一起变大；原始振动越大，残差 mV 往往也越大。</p>
+          </div>
+          <div>
+            <b>归一化占比（%）</b>
+            <p>同步成分功率占比 = 循环平均波形均方 ÷ 原始信号均方 × 100%；残差能量占比 = 残差 RMS² ÷ 原始信号 RMS² × 100%。跨会话比较参考频点的同步周期成分时优先看这两个占比。</p>
+          </div>
+          <div>
+            <b>相位零点与曲线方向</b>
+            <p>每条会话独立建立相位零点。相差 90° 时曲线左右平移，相差 180° 时上下翻转；因此曲线上下或左右不对齐，不代表 Good/Bad 标签颠倒。</p>
+          </div>
+          <div>
+            <b>Good 与 Bad 和图例</b>
+            <p>Good/Bad 是试验目录标签，不是网页判别结果。会话颜色固定为 G1 蓝、G2 绿、B1 红、B2 橙、B3 紫、B4 粉；菱形代表 Good，圆点代表 Bad。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">探索附图 · 不作为报告判别结论</p>
+            <h2>跨口径振动 TSA（探索）</h2>
+            <p class="section-explain">按当前数据给各口径/通道选择参考频点：DN65 约 25 Hz、DN100 约 249 Hz、DN125 弯角约 14 Hz；DN125 直通未找到稳定窄带频点，因此未纳入。三个面板依次为参考频点附近的循环平均 RMS、固定相位残差 RMS、同步成分功率占比。前两个是绝对 RMS（mV），使用对数纵轴；第三个是归一化占比（%），使用线性纵轴。每个点是一整次会话，取全部完整 10 秒段的中位数。该图只用于检查各口径周期结构，不作为判别结论。</p>
+          </div>
+          <div class="chart-actions" aria-label="导出跨口径 TSA 图">
+            <button class="chart-action" type="button" data-export-target="tsaCrossChart" data-export-format="svg">SVG</button>
+            <button class="chart-action" type="button" data-export-target="tsaCrossChart" data-export-format="png">PNG</button>
+          </div>
+        </div>
+        <div id="tsaCrossChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="tsaCrossCaption" class="chart-caption"></p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">当前数据参考频点</p>
+            <h2>振动参考频点 TSA 六联图</h2>
+            <p class="section-explain">不再固定使用 Word 的 25 Hz。各口径/通道先从当前数据频谱中搜索稳定窄带峰：DN65 约 25 Hz、DN100 约 249 Hz、DN125 弯角约 14 Hz；DN125 直通未找到稳定窄带频点，不执行 TSA。随后在参考频点附近选峰，对峰附近复频谱反变换并展开相位，再按完整周期重采样和平均。六幅图依次为相位参考谱、同相循环平均、逐周期残差 RMS、Good 单周期残差、Bad 单周期残差和固定相位残差 RMS。每个会话使用全部完整 10 秒连续段：标量指标取各段中位数，六联曲线取最接近中位同步占比的代表段。残差 RMS 是绝对 mV，相位零点各自独立。</p>
+          </div>
+          <div class="panel-actions">
+            <label class="inline-field">
+              <span>Good 会话</span>
+              <select id="tsaGoodSelect"></select>
+            </label>
+            <label class="inline-field">
+              <span>Bad 会话</span>
+              <select id="tsaBadSelect"></select>
+            </label>
+            <div class="chart-actions" aria-label="导出振动参考频点 TSA 图">
+              <button class="chart-action" type="button" data-export-target="tsaRawChart" data-export-format="svg">SVG</button>
+              <button class="chart-action" type="button" data-export-target="tsaRawChart" data-export-format="png">PNG</button>
+            </div>
+          </div>
+        </div>
+        <div id="tsaRawChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="tsaRawCaption" class="chart-caption"></p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">按 Word 图 15、16 口径</p>
+            <h2>当前口径振动 TSA 逐次结果</h2>
+            <p class="section-explain">上排为 CH1/AIN1，下排为 CH2/AIN2；前两列是绝对 RMS（mV），会随原始信号整体幅值放大，第三列同步成分功率占比是归一化百分比（%）。每个点是一整次会话，取该会话所有完整 10 秒连续段的中位数；颜色固定对应 G1、G2、B1–B4，菱形表示 Good，圆点表示 Bad。</p>
+          </div>
+          <div class="chart-actions" aria-label="导出当前口径 TSA 逐次结果图">
+            <button class="chart-action" type="button" data-export-target="tsaSessionChart" data-export-format="svg">SVG</button>
+            <button class="chart-action" type="button" data-export-target="tsaSessionChart" data-export-format="png">PNG</button>
+          </div>
+        </div>
+        <div id="tsaSessionChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="tsaSessionCaption" class="chart-caption"></p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">按 Word 图 1 口径</p>
+            <h2>Good 与 Bad 的振动 Welch PSD</h2>
+            <p class="section-explain">当前只显示 0–25.6 kHz 振动范围；取第一段完整 10 秒连续数据，使用 10 秒 Hann 窗，原始分辨率 0.1 Hz；显示时采用峰值保留降采样，单位为 dB re 1 V²/Hz。可在本模块选择“单会话对比”，或对该口径全部 Good 与全部 Bad 会话按频率点取组中位数进行完整比较。</p>
+          </div>
+          <div class="panel-actions">
+            <label class="inline-field">
+              <span>比较范围</span>
+              <select id="psdCompareModeSelect">
+                <option value="pair">单会话对比</option>
+                <option value="group">完整 Good / Bad 组对比</option>
+              </select>
+            </label>
+            <label class="inline-field">
+              <span>Good 会话</span>
+              <select id="psdGoodSelect"></select>
+            </label>
+            <label class="inline-field">
+              <span>Bad 会话</span>
+              <select id="psdBadSelect"></select>
+            </label>
+            <div class="chart-actions" aria-label="导出 Welch PSD 图">
+              <button class="chart-action" type="button" data-export-target="psdChart" data-export-format="svg">SVG</button>
+              <button class="chart-action" type="button" data-export-target="psdChart" data-export-format="png">PNG</button>
+            </div>
+          </div>
+        </div>
+        <div id="psdChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="psdCaption" class="chart-caption">
+          取第一段完整 10 秒连续振动数据，使用完整 10 秒 Hann 窗，原始分辨率 0.1 Hz；显示时采用峰值保留降采样，纵轴为 dB re 1 V²/Hz。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">按 Word 图 2、图 8 口径</p>
+            <h2>会话级双通道 1 kHz 振动功率差热图</h2>
+            <p class="section-explain">当前口径每个会话取第一段完整 10 秒连续振动数据，对 0–25.6 kHz 按 1 kHz 分带积分（末段 25–25.6 kHz）。左为 CH1/AIN1，右为 CH2/AIN2。完整组模式会先把全部 Good 会话合成一个整体、全部 Bad 会话合成一个整体，再比较 Bad整体相对 Good整体 的 1 kHz 功率差；也可切换为单会话 Good/Bad 对比。红色为偏高，蓝色为偏低，颜色截断为 ±15 dB。</p>
+          </div>
+          <div class="panel-actions">
+            <label class="inline-field">
+              <span>比较方式</span>
+              <select id="sessionPowerCompareModeSelect">
+                <option value="group">完整组：Good整体 / Bad整体</option>
+                <option value="pair">单会话：Good / Bad</option>
+              </select>
+            </label>
+            <label class="inline-field">
+              <span>Good 会话</span>
+              <select id="sessionPowerGoodSelect"></select>
+            </label>
+            <label class="inline-field">
+              <span>Bad 会话</span>
+              <select id="sessionPowerBadSelect"></select>
+            </label>
+            <div class="chart-actions" aria-label="导出会话级双通道振动热图">
+              <button class="chart-action" type="button" data-export-target="sessionPowerHeatmapChart" data-export-format="svg">SVG</button>
+              <button class="chart-action" type="button" data-export-target="sessionPowerHeatmapChart" data-export-format="png">PNG</button>
+            </div>
+          </div>
+        </div>
+        <div id="sessionPowerHeatmapChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="sessionPowerHeatmapCaption" class="chart-caption"></p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">按 Word 图 7 口径</p>
+            <h2>0–1 kHz 扣除 25/50 Hz 邻域前后对照</h2>
+            <p class="section-explain">使用 1 秒 Hann 周期图口径：每会话取第一段完整 10 秒连续振动数据并切成 10 个 1 秒窗口，分别计算 0–1 kHz 总功率，以及扣除 22–28 Hz、48–52 Hz 后的功率，再取窗口中位数。每个面板以该通道、该指标数值较高的 Good 会话为 0 dB。</p>
+          </div>
+          <div class="chart-actions" aria-label="导出低频扣峰前后对照图">
+            <button class="chart-action" type="button" data-export-target="lowPeakNotchChart" data-export-format="svg">SVG</button>
+            <button class="chart-action" type="button" data-export-target="lowPeakNotchChart" data-export-format="png">PNG</button>
+          </div>
+        </div>
+        <div id="lowPeakNotchChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="lowPeakNotchCaption" class="chart-caption"></p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">按 Word 振动热图口径</p>
+            <h2>逐秒窗口双通道 1 kHz 热图</h2>
+            <p class="section-explain">只分析振动范围 0–25.6 kHz。每行是一个 1 秒窗口，窗口按会话分组；左右分别为 CH1/AIN1 和 CH2/AIN2，红色为高于同口径 Good 窗口中位数，蓝色为低于。</p>
+          </div>
+          <div class="panel-actions">
+            <div class="chart-actions" aria-label="导出窗口热图">
+              <button class="chart-action" type="button" data-export-target="windowHeatmapChart" data-export-format="svg">SVG</button>
+              <button class="chart-action" type="button" data-export-target="windowHeatmapChart" data-export-format="png">PNG</button>
+            </div>
+          </div>
+        </div>
+        <div id="windowHeatmapChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="windowHeatmapCaption" class="chart-caption">
+          每行是一个 1 秒窗口；窗口按会话分组，颜色表示相对同口径 Good 窗口中位数的 dB 差。
+        </p>
+      </section>
+
+      <section class="chart-grid">
+        <article class="panel session-panel">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">会话比较</p>
+              <h2>相对 Good 基线的偏差</h2>
+            </div>
+            <div class="panel-actions">
+              <span id="sessionChartUnit" class="panel-meta">dB</span>
+              <div class="chart-actions" aria-label="导出会话比较图">
+                <button class="chart-action" type="button" data-export-target="sessionChart" data-export-format="svg">SVG</button>
+                <button class="chart-action" type="button" data-export-target="sessionChart" data-export-format="png">PNG</button>
+              </div>
+            </div>
+          </div>
+          <div id="sessionChart" class="chart canvas-like" role="img"></div>
+          <p class="chart-caption">
+            每个柱子代表一次连续采集，不是每个 CSV。柱子位于 0
+            右侧表示高于 Good 典型值，左侧表示低于 Good；竖虚线是当前阈值，空心圆圈表示判错。
+          </p>
+        </article>
+
+        <article class="panel window-panel">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">稳定性</p>
+              <h2>逐秒窗口分布</h2>
+            </div>
+          </div>
+          <div class="chart-toolbar">
+            <label class="inline-field">
+              <span>查看会话</span>
+              <select id="sessionSelect"></select>
+            </label>
+            <div class="chart-actions" aria-label="导出逐秒分布图">
+              <button class="chart-action" type="button" data-export-target="windowChart" data-export-format="svg">SVG</button>
+              <button class="chart-action" type="button" data-export-target="windowChart" data-export-format="png">PNG</button>
+            </div>
+          </div>
+          <div id="windowSessionInfo" class="session-info-strip" aria-live="polite"></div>
+          <div id="windowChart" class="chart canvas-like" role="img"></div>
+          <p id="windowCaption" class="chart-caption"></p>
+        </article>
+      </section>
+
+      <section class="panel spectrum-panel">
+        <div class="section-heading">
+          <div>
+              <p class="section-kicker">振动分带功率</p>
+              <h2>Good 与 Bad 的 1 kHz 振动分带功率中位数</h2>
+              <p class="section-explain">曲线为 0–25.6 kHz 范围内每 1 kHz 的绝对带功率，不是功率谱密度 PSD；纵轴单位为 dB re 1 V²。</p>
+          </div>
+          <div class="chart-actions" aria-label="导出频谱图">
+            <button class="chart-action" type="button" data-export-target="spectrumChart" data-export-format="svg">SVG</button>
+            <button class="chart-action" type="button" data-export-target="spectrumChart" data-export-format="png">PNG</button>
+          </div>
+        </div>
+        <div id="spectrumChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="spectrumCaption" class="chart-caption">
+          曲线是各次会话频谱的中位数：绿色代表 Good，红色代表 Bad。阴影表示当前选中的频带。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">重复性</p>
+            <h2>所有一秒窗口的散点分布</h2>
+            <p class="section-explain">每个会话单独一列，按 Good / Bad 分组。圆点为全部 1 秒窗口，箱体为第 25%–75% 分位区间，粗线为中位数，须延伸到 1.5×IQR 内最远的数据点；纵轴是相对同口径 Good 中位基线的 dB 差。</p>
+          </div>
+          <div class="chart-actions" aria-label="导出窗口散点图">
+            <button class="chart-action" type="button" data-export-target="windowScatterChart" data-export-format="svg">SVG</button>
+            <button class="chart-action" type="button" data-export-target="windowScatterChart" data-export-format="png">PNG</button>
+          </div>
+        </div>
+        <div id="windowScatterChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="windowScatterCaption" class="chart-caption">
+          每个点代表一个 1 秒窗口，颜色固定对应 G1、G2、B1–B4。箱体越窄、点越集中，说明该会话内部越稳定。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">会话级振动搜索</p>
+            <h2>会话级 1 kHz 振动分带热图</h2>
+            <p class="section-explain">每行是一整次会话的中位分带功率，频率范围 0–25.6 kHz；红色相对同口径 Good 偏高，蓝色偏低。</p>
+          </div>
+          <div class="panel-actions">
+            <div class="chart-actions" aria-label="导出分带热图">
+              <button class="chart-action" type="button" data-export-target="heatmapChart" data-export-format="svg">SVG</button>
+              <button class="chart-action" type="button" data-export-target="heatmapChart" data-export-format="png">PNG</button>
+            </div>
+          </div>
+        </div>
+        <div id="heatmapChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="heatmapCaption" class="chart-caption">
+          红色表示相对同口径 Good 中位分带功率偏高，蓝色表示偏低；每行是一整次连续采集。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">跨口径会话汇总</p>
+            <h2>不同口径的会话中位值</h2>
+            <p class="section-explain">每个口径分别以自身 Good 中位数为 0 dB；柱体是整次会话的中位值，不同口径的绝对阈值不能直接互换。</p>
+          </div>
+          <div class="chart-actions" aria-label="导出口径对比图">
+            <button class="chart-action" type="button" data-export-target="migrationChart" data-export-format="svg">SVG</button>
+            <button class="chart-action" type="button" data-export-target="migrationChart" data-export-format="png">PNG</button>
+          </div>
+        </div>
+        <div id="migrationChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="migrationCaption" class="chart-caption">
+          每个口径分别以自身 Good 中位数为 0 dB。不同口径的绝对阈值不能直接互换。
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">会话包络</p>
+            <h2>全会话 50 ms 包络（非 Word 波形图）</h2>
+            <p class="section-explain">按整个有效会话每 50 ms 取最小值和最大值，用于观察长期幅值变化；它不能替代前 2 秒波形或 TSA。</p>
+          </div>
+          <div class="chart-actions" aria-label="导出波形包络图">
+            <button class="chart-action" type="button" data-export-target="waveformChart" data-export-format="svg">SVG</button>
+            <button class="chart-action" type="button" data-export-target="waveformChart" data-export-format="png">PNG</button>
+          </div>
+        </div>
+        <div id="waveformChart" class="chart chart-tall canvas-like" role="img"></div>
+        <p id="waveformCaption" class="chart-caption">
+          为保证网页可直接打开，原始信号按 50 ms 最小值和最大值压缩；虚线表示文件切换位置。
+          当前通道按振动信号处理；TSA 标量使用每个数据块内全部完整 10 秒连续段的中位数，相位曲线使用代表段，避免跨文件断档造成虚假相位。
+        </p>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">数据质量</p>
+            <h2>全部会话</h2>
+          </div>
+          <span class="panel-meta">阈值和方向只用于当前口径</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>口径</th>
+                <th>会话</th>
+                <th>状态</th>
+                <th>文件数</th>
+                <th>有效时长</th>
+                <th>1 秒窗口</th>
+                <th>最大断档</th>
+                <th>质量标记</th>
+              </tr>
+            </thead>
+            <tbody id="sessionTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel chunk-panel">
+        <details>
+          <summary>
+            <span>
+              <span class="section-kicker">采集重建</span>
+              当前会话的数据块顺序
+            </span>
+            <span id="chunkSummary" class="panel-meta"></span>
+          </summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>顺序</th>
+                  <th>文件</th>
+                  <th>开始时间</th>
+                  <th>时长</th>
+                  <th>与前一块间隔</th>
+                  <th>类型</th>
+                </tr>
+              </thead>
+              <tbody id="chunkTableBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <footer class="footnotes">
+        <p>
+          数据来源：东阀第三次测试噪声环境目录，91 个 CSV。分析方法使用 1 秒 Hann
+          窗、单边功率谱、会话内逐秒中位数和 Good 基线相对功率。
+        </p>
+        <p>
+          注意：DN100 的 Good 未水检；DN125 直通只有一个 Good；DN125 弯角没有 Bad
+          对照。这些结果适合筛查和复测，不能视为独立外部验证。
+        </p>
+      </footer>
+    </main>
+
+    <script src="./data.js"></script>
+    <script src="./waveforms.js"></script>
+    <script src="./plotdata.js"></script>
+    <script src="./psdword.js"></script>
+    <script src="./tsa.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+<div id="valve-simple-visual">
+  <style>
+    #valve-simple-visual {
+      display: grid;
+      gap: calc(var(--font-size-base) * 1.25);
+      color: var(--foreground);
+    }
+    #valve-simple-visual h1,
+    #valve-simple-visual p {
+      margin: 0;
+    }
+    #valve-simple-visual .intro,
+    #valve-simple-visual .chart-block {
+      display: grid;
+      gap: calc(var(--font-size-base) * 0.45);
+    }
+    #valve-simple-visual .note {
+      color: var(--muted-foreground);
+    }
+    #valve-simple-visual .verdict {
+      display: grid;
+      gap: calc(var(--font-size-base) * 0.35);
+    }
+    #valve-simple-visual [data-viz-container] {
+      min-width: 0;
+    }
+  </style>
+
+  <div class="intro">
+    <h1>第三次测试：原规律有没有复现？</h1>
+    <p class="note text-small">柱高是每次采集相对两次 Good 中位数的功率差。G 为 Good，B 为 Bad；越接近 0，越接近 Good 基线。</p>
+  </div>
+
+  <section class="chart-block" id="dn65-low-frequency-simple" data-viz-composition>
+    <div data-viz-container></div>
+    <script type="application/json" data-viz-chart>
+      {
+        "id": "dn65-low-frequency-simple",
+        "title": "DN65 CH1 0–100 Hz",
+        "description": "原报告认为 Bad 应持续偏高，但 B1–B3 反而低了约 32–35 dB，B4 又高于 Good。",
+        "spec": {
+          "type": "bar",
+          "x": "session",
+          "y": "relative_db",
+          "yLabel": "相对 Good 基线的功率差（dB）",
+          "showValues": true,
+          "colors": {
+            "G1": "var(--positive)",
+            "G2": "var(--positive)",
+            "B1": "var(--negative)",
+            "B2": "var(--negative)",
+            "B3": "var(--negative)",
+            "B4": "var(--negative)"
+          }
+        },
+        "columns": ["session", "relative_db"],
+        "rows": [
+          ["G1", -15.38],
+          ["G2", 2.95],
+          ["B1", -34.77],
+          ["B2", -33.58],
+          ["B3", -31.71],
+          ["B4", 4.56]
+        ],
+        "height": 300
+      }
+    </script>
+  </section>
+
+  <section class="chart-block" id="dn65-ae-three-band-simple" data-viz-composition>
+    <div data-viz-container></div>
+    <script type="application/json" data-viz-chart>
+      {
+        "id": "dn65-ae-three-band-simple",
+        "title": "DN65 CH2 声发射三频带功率",
+        "description": "B2–B4 接近或略高于 Good，但 B1 低了 7.31 dB，因此仍不是全部 Bad 一致偏高。",
+        "spec": {
+          "type": "bar",
+          "x": "session",
+          "y": "relative_db",
+          "yLabel": "相对 Good 基线的功率差（dB）",
+          "showValues": true,
+          "colors": {
+            "G1": "var(--positive)",
+            "G2": "var(--positive)",
+            "B1": "var(--negative)",
+            "B2": "var(--negative)",
+            "B3": "var(--negative)",
+            "B4": "var(--negative)"
+          }
+        },
+        "columns": ["session", "relative_db"],
+        "rows": [
+          ["G1", 0.06],
+          ["G2", -0.06],
+          ["B1", -7.31],
+          ["B2", 2.85],
+          ["B3", 0.35],
+          ["B4", 0.57]
+        ],
+        "height": 300
+      }
+    </script>
+  </section>
+
+  <div class="verdict">
+    <p class="text-small note">口径结论</p>
+    <div class="viz-grid">
+      <div class="card viz-stat">
+        <div class="text-small">DN65 低频</div>
+        <div class="viz-stat-value">未复现</div>
+      </div>
+      <div class="card viz-stat">
+        <div class="text-small">DN65 声发射</div>
+        <div class="viz-stat-value">未复现</div>
+      </div>
+      <div class="card viz-stat">
+        <div class="text-small">DN100</div>
+        <div class="viz-stat-value">证据不足</div>
+      </div>
+      <div class="card viz-stat">
+        <div class="text-small">DN125 直通</div>
+        <div class="viz-stat-value">待验证</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { mountChart } from "https://persistent.oaistatic.com/plugins/visualize/charts/1.8.4/element.js";
+
+  for (const root of document.querySelectorAll("#valve-simple-visual [data-viz-composition]")) {
+    const configNode = root.querySelector("[data-viz-chart]");
+    const container = root.querySelector("[data-viz-container]");
+    if (!configNode || !container) continue;
+    mountChart(container, JSON.parse(configNode.textContent));
+  }
+</script>
